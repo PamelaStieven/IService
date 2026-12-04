@@ -157,7 +157,7 @@ class ExampleTest extends TestCase
     {
         Storage::fake('public');
         $comprovanteHabilidade = UploadedFile::fake()
-            ->createWithContent('curso-eletrica.pdf', 'Conteúdo do comprovante público.')
+            ->createWithContent('curso-eletrica.pdf', "%PDF-\n" . str_repeat('A', 70 * 1024))
             ->mimeType('application/pdf');
 
         $this->post(route('register.tecnico.submit'), [
@@ -192,8 +192,11 @@ class ExampleTest extends TestCase
             'TecnicoID' => $tecnico->TecnicoID,
             'descricao' => 'Hidráulica',
         ]);
-        $this->assertNotEmpty(Habilidade::where('TecnicoID', $tecnico->TecnicoID)
-            ->where('descricao', 'Elétrica')->firstOrFail()->cursos);
+        $this->assertSame(
+            "%PDF-\n" . str_repeat('A', 70 * 1024),
+            Habilidade::where('TecnicoID', $tecnico->TecnicoID)
+                ->where('descricao', 'Elétrica')->firstOrFail()->cursos
+        );
         $this->get(route('tecnicos.certificado', $tecnico->TecnicoID))->assertOk();
         $this->assertDatabaseHas('dados_bancarios', [
             'TecnicoID' => $tecnico->TecnicoID,
