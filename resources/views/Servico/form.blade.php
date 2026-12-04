@@ -48,8 +48,15 @@
 
                 <div class="mb-3">
                     <label for="categoria" class="form-label fw-semibold">Categoria</label>
-                    <input type="text" name="categoria" id="categoria" class="form-control" maxlength="55"
-                           value="{{ old('categoria', $dado->categoria ?? '') }}" required>
+                    <select name="categoria" id="categoria" class="form-select" required>
+                        <option value="">Selecione uma categoria</option>
+                        @foreach($categorias as $categoria)
+                            <option value="{{ $categoria->value }}"
+                                {{ old('categoria', $dado->categoria ?? '') === $categoria->value ? 'selected' : '' }}>
+                                {{ $categoria->value }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div class="mb-3">

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CategoriaServico;
 use App\Models\Servico;
 use App\Models\Tecnicos;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ServicoController extends Controller
 {
@@ -44,7 +46,8 @@ class ServicoController extends Controller
     {
         $dado = new Servico();
         $tecnicos = Tecnicos::with('usuario')->get();
-        return view('Servico.form', compact('dado', 'tecnicos'));
+        $categorias = CategoriaServico::cases();
+        return view('Servico.form', compact('dado', 'tecnicos', 'categorias'));
     }
 
     private function validateForm(Request $request)
@@ -52,7 +55,7 @@ class ServicoController extends Controller
         return $request->validate([
             'TecnicoID'  => 'required|exists:tecnicos,TecnicoID',
             'titulo'     => 'required|string|max:100',
-            'categoria'  => 'required|string|max:55',
+            'categoria'  => ['required', 'string', Rule::in(CategoriaServico::values())],
             'descricao'  => 'nullable|string',
             'preco_base' => 'required|numeric|min:0',
             'tipo_preco' => 'required|in:Hora,Por Serviço',
@@ -61,6 +64,7 @@ class ServicoController extends Controller
             'TecnicoID.exists'    => 'Técnico selecionado é inválido.',
             'titulo.required'     => 'O título do serviço é obrigatório.',
             'categoria.required'  => 'A categoria é obrigatória.',
+            'categoria.in'        => 'Selecione uma categoria válida.',
             'preco_base.required' => 'Informe o preço base.',
             'preco_base.numeric'  => 'Informe um preço válido.',
             'tipo_preco.required' => 'Selecione o tipo de preço.',
@@ -78,7 +82,8 @@ class ServicoController extends Controller
     {
         $dado = Servico::findOrFail($id);
         $tecnicos = Tecnicos::with('usuario')->get();
-        return view('Servico.form', compact('dado', 'tecnicos'));
+        $categorias = CategoriaServico::cases();
+        return view('Servico.form', compact('dado', 'tecnicos', 'categorias'));
     }
 
     public function update(Request $request, $id)

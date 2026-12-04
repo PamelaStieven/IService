@@ -555,6 +555,47 @@ class ExampleTest extends TestCase
         ]);
     }
 
+    public function test_service_category_is_selected_from_enum_and_invalid_values_are_rejected()
+    {
+        $usuario = Usuario::create([
+            'nome_razao' => 'Técnico de categoria',
+            'email' => 'tecnico-categoria@example.test',
+            'password' => bcrypt('senha123'),
+            'cpf_cnpj' => '12345678919',
+            'data_nascimento' => '1990-01-01',
+            'telefone' => '11999999919',
+            'tipo' => 'Técnico',
+        ]);
+        $tecnico = Tecnicos::create(['UserID' => $usuario->UserID]);
+
+        $this->get(route('servicos.create'))
+            ->assertOk()
+            ->assertSee('<select name="categoria"', false)
+            ->assertSee('value="Manutenção"', false)
+            ->assertSee('value="Instalação"', false)
+            ->assertSee('value="Reparo"', false)
+            ->assertSee('value="Eletrônica"', false);
+
+        $dadosServico = [
+            'TecnicoID' => $tecnico->TecnicoID,
+            'titulo' => 'Serviço de teste',
+            'descricao' => 'Atendimento de teste',
+            'preco_base' => 100,
+            'tipo_preco' => 'Hora',
+        ];
+
+        $this->post(route('servicos.store'), $dadosServico + ['categoria' => 'Categoria inválida'])
+            ->assertSessionHasErrors('categoria');
+        $this->assertDatabaseCount('servico', 0);
+
+        $this->post(route('servicos.store'), $dadosServico + ['categoria' => 'Eletrônica'])
+            ->assertRedirect(route('servicos.index'));
+        $this->assertDatabaseHas('servico', [
+            'TecnicoID' => $tecnico->TecnicoID,
+            'categoria' => 'Eletrônica',
+        ]);
+    }
+
     public function test_service_and_booking_forms_save_enum_values_and_foreign_keys()
     {
         $tecnicoUsuario = Usuario::create([
@@ -577,14 +618,16 @@ class ExampleTest extends TestCase
             'tipo' => 'Usuário',
         ]);
 
-        $this->post(route('servicos.store'), [
+        $dadosServico = [
             'TecnicoID' => $tecnico->TecnicoID,
             'titulo' => 'Reparo de teste',
-            'categoria' => 'Eletrônica',
             'descricao' => 'Atendimento de teste',
             'preco_base' => 123.45,
             'tipo_preco' => 'Hora',
-        ])->assertRedirect(route('servicos.index'));
+        ];
+
+        $this->post(route('servicos.store'), $dadosServico + ['categoria' => 'Eletrônica'])
+            ->assertRedirect(route('servicos.index'));
 
         $servico = Servico::firstOrFail();
         $dadosAgendamento = [

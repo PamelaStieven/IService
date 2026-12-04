@@ -95,14 +95,14 @@
 
                     <!-- Rodapé do Card: Botões de Ação (Editar / Excluir) -->
                     <div class="d-flex justify-content-end align-items-center gap-2">
-                        <a href="{{ route('equipamentos.edit', $item->EquipID) }}" class="btn btn-light text-primary bg-primary bg-opacity-10 px-3 py-1 rounded-pill fw-semibold border-0 btn-sm">
+                        <a href="{{ route('equipamentos.edit', $item->EquipID) }}" class="btn btn-primary d-inline-flex align-items-center justify-content-center px-3 py-1 rounded-pill fw-semibold border-0 btn-sm">
                             Editar
                         </a>
 
                         <form action="{{ route('equipamentos.destroy', $item->EquipID) }}" method="POST" class="d-inline">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="btn btn-light text-danger bg-danger bg-opacity-10 px-3 py-1 rounded-pill fw-semibold border-0 btn-sm" onclick="return confirm('Deseja realmente excluir este equipamento?')">
+                            <button type="submit" class="btn btn-light d-inline-flex align-items-center justify-content-center text-danger bg-danger bg-opacity-10 px-3 py-1 rounded-pill fw-semibold border-0 btn-sm" onclick="return confirm('Deseja realmente excluir este equipamento?')">
                                 Excluir
                             </button>
                         </form>
