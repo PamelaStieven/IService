@@ -1,6 +1,7 @@
 @extends('main')
 
 @php($isEdit = isset($dado) && $dado->exists)
+@php($tecnicoCadastro = $tecnicoCadastro ?? false)
 
 @section('titulo', $isEdit ? 'Editar Serviço' : 'Novo Serviço')
 
@@ -21,24 +22,26 @@
                 </div>
             @endif
 
-            <form action="{{ $isEdit ? route('servicos.update', $dado->ServicoID) : route('servicos.store') }}" method="POST">
+            <form action="{{ $tecnicoCadastro ? route('tecnico.servicos.store') : ($isEdit ? route('servicos.update', $dado->ServicoID) : route('servicos.store')) }}" method="POST">
                 @csrf
                 @if($isEdit)
                     @method('PUT')
                 @endif
 
-                <div class="mb-3">
-                    <label for="TecnicoID" class="form-label fw-semibold">Técnico</label>
-                    <select name="TecnicoID" id="TecnicoID" class="form-select" required>
-                        <option value="">Selecione um técnico</option>
-                        @foreach($tecnicos as $tecnico)
-                            <option value="{{ $tecnico->TecnicoID }}"
-                                {{ (string) old('TecnicoID', $dado->TecnicoID ?? '') === (string) $tecnico->TecnicoID ? 'selected' : '' }}>
-                                {{ $tecnico->usuario->nome_razao ?? 'Técnico #' . $tecnico->TecnicoID }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+                @unless($tecnicoCadastro)
+                    <div class="mb-3">
+                        <label for="TecnicoID" class="form-label fw-semibold">Técnico</label>
+                        <select name="TecnicoID" id="TecnicoID" class="form-select" required>
+                            <option value="">Selecione um técnico</option>
+                            @foreach($tecnicos as $tecnico)
+                                <option value="{{ $tecnico->TecnicoID }}"
+                                    {{ (string) old('TecnicoID', $dado->TecnicoID ?? '') === (string) $tecnico->TecnicoID ? 'selected' : '' }}>
+                                    {{ $tecnico->usuario->nome_razao ?? 'Técnico #' . $tecnico->TecnicoID }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endunless
 
                 <div class="mb-3">
                     <label for="titulo" class="form-label fw-semibold">Título</label>
@@ -85,7 +88,7 @@
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 mt-4">
-                    <a href="{{ route('servicos.index') }}" class="btn btn-light rounded-pill px-4">Cancelar</a>
+                    <a href="{{ $tecnicoCadastro ? route('tecnico.servicos.index') : route('servicos.index') }}" class="btn btn-light rounded-pill px-4">Cancelar</a>
                     <button type="submit" class="btn btn-primary rounded-pill px-4">Salvar serviço</button>
                 </div>
             </form>

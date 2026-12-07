@@ -6,8 +6,10 @@ use App\Models\Usuario;
 use App\Models\Servico;
 use App\Models\Tecnicos;
 use App\Models\Equipamentos;
+use App\Models\Agendamento;
 use App\Models\Enderecos;
 use App\Models\Habilidade;
+use App\Models\LocacaoEquip;
 use App\Models\Pagamento;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -36,8 +38,8 @@ class ExampleTest extends TestCase
 
         $response->assertSee('href="#inicio"', false);
         $response->assertSee('href="#servicos"', false);
+        $response->assertSee('Módulos');
         $response->assertSee('href="#como-funciona"', false);
-        $response->assertSee('href="#profissionais"', false);
         $response->assertSee('href="#sobre"', false);
         $response->assertSee('id="como-funciona"', false);
         $response->assertSee('id="sobre"', false);
@@ -50,6 +52,8 @@ class ExampleTest extends TestCase
 
     public function test_management_pages_and_forms_render()
     {
+        $this->signInAsAdministrator();
+
         foreach ([
             'usuario.index',
             'equipamentos.index',
@@ -73,13 +77,13 @@ class ExampleTest extends TestCase
             'locacoes-equipamentos.create',
             'dados-bancarios.create',
             'habilidades.create',
-            'tecnico.dashboard',
             'dashboard.graficos',
             'relatorios.index',
             'modulos.index',
         ] as $route) {
             $this->get(route($route))->assertOk();
         }
+        $this->get(route('modulos.show', 'cadastros'))->assertOk();
         $this->get(route('agendamentos.create'))
             ->assertSee('Novo Agendamento')
             ->assertSee('id="dialog-metodo-pagamento"', false)
@@ -94,13 +98,20 @@ class ExampleTest extends TestCase
             'tipo' => 'Usuário',
         ]);
         $this->actingAs($cliente)->get(route('cliente.dashboard'))->assertOk();
-        $this->get(route('equipamentos.search', ['valor' => 'furadeira', 'tipo' => 'nome']))->assertOk();
-        $this->get(route('enderecos.search', ['valor' => 'Centro', 'tipo' => 'bairro']))->assertOk();
-        $this->get(route('modulos.show', 'cadastros'))->assertOk();
+        $this->get(route('equipamentos.search', ['valor' => 'furadeira', 'tipo' => 'nome']))->assertForbidden();
+        $this->get(route('enderecos.search', ['valor' => 'Centro', 'tipo' => 'bairro']))->assertForbidden();
+
+        $tecnicoUsuario = $this->createUser('Técnico', 'tecnico-painel@example.test', '12345678912');
+        $this->actingAs($tecnicoUsuario)
+            ->get(route('tecnico.dashboard'))
+            ->assertOk();
+        $this->get(route('cliente.dashboard'))->assertRedirect(route('tecnico.dashboard'));
     }
 
     public function test_csv_and_printable_reports_render_for_each_listing()
     {
+        $this->signInAsAdministrator();
+
         foreach ([
             'usuarios',
             'tecnicos',
@@ -206,6 +217,7 @@ class ExampleTest extends TestCase
             'tipo_conta' => 1,
         ]);
 
+        $this->signInAsAdministrator();
         $this->put(route('usuario.update', $usuario->UserID), [
             'nome_razao' => $usuario->nome_razao,
             'email' => $usuario->email,
@@ -222,6 +234,7 @@ class ExampleTest extends TestCase
 
     public function test_admin_technician_form_saves_bank_details_and_certificate()
     {
+        $this->signInAsAdministrator();
         Storage::fake('public');
         $comprovanteHabilidade = UploadedFile::fake()
             ->createWithContent('curso-eletrica.pdf', 'Conteúdo do comprovante administrativo.')
@@ -312,6 +325,7 @@ class ExampleTest extends TestCase
 
     public function test_user_list_excludes_technicians_from_results_and_search()
     {
+        $this->signInAsAdministrator();
         Usuario::create([
             'nome_razao' => 'Admin visível',
             'email' => 'admin-visivel@example.test',
@@ -355,6 +369,7 @@ class ExampleTest extends TestCase
 
     public function test_user_address_list_and_create_are_scoped_to_the_selected_user()
     {
+        $this->signInAsAdministrator();
         $cliente = Usuario::create([
             'nome_razao' => 'Cliente com endereço',
             'email' => 'cliente-endereco@example.test',
@@ -506,6 +521,7 @@ class ExampleTest extends TestCase
 
     public function test_technician_is_not_an_option_in_user_registration()
     {
+        $this->signInAsAdministrator();
         $this->get(route('usuario.create'))
             ->assertOk()
             ->assertDontSee('value="Técnico"', false);
@@ -526,6 +542,7 @@ class ExampleTest extends TestCase
 
     public function test_creating_an_address_uses_the_users_real_primary_key()
     {
+        $this->signInAsAdministrator();
         $usuario = Usuario::create([
             'nome_razao' => 'Cliente de teste',
             'email' => 'cliente@example.test',
@@ -557,6 +574,7 @@ class ExampleTest extends TestCase
 
     public function test_service_category_is_selected_from_enum_and_invalid_values_are_rejected()
     {
+        $this->signInAsAdministrator();
         $usuario = Usuario::create([
             'nome_razao' => 'Técnico de categoria',
             'email' => 'tecnico-categoria@example.test',
@@ -598,6 +616,7 @@ class ExampleTest extends TestCase
 
     public function test_service_and_booking_forms_save_enum_values_and_foreign_keys()
     {
+        $this->signInAsAdministrator();
         $tecnicoUsuario = Usuario::create([
             'nome_razao' => 'Técnico de teste',
             'email' => 'tecnico@example.test',
@@ -665,7 +684,8 @@ class ExampleTest extends TestCase
         $this->assertFalse((bool) $pagamento->status_pagamento);
         $this->get(route('dashboard.graficos'))
             ->assertOk()
-            ->assertSee('Comissão da empresa nos serviços concluídos (10%)')
+            ->assertSee('Comissão da empresa em serviços concluídos')
+            ->assertSee('10% por serviço')
             ->assertSee('12,35')
             ->assertSee('Pendente');
 
@@ -704,6 +724,7 @@ class ExampleTest extends TestCase
 
     public function test_equipment_rental_and_payment_save_the_selected_equipment()
     {
+        $this->signInAsAdministrator();
         $usuario = Usuario::create([
             'nome_razao' => 'Cliente locação',
             'email' => 'locacao@example.test',
@@ -753,6 +774,7 @@ class ExampleTest extends TestCase
 
     public function test_admin_user_creation_stores_a_hashed_password()
     {
+        $this->signInAsAdministrator();
         $this->post(route('usuario.store'), [
             'nome_razao' => 'Novo usuário',
             'email' => 'novo@example.test',
@@ -770,6 +792,7 @@ class ExampleTest extends TestCase
 
     public function test_equipment_store_saves_daily_rate_and_condition()
     {
+        $this->signInAsAdministrator();
         Storage::fake('public');
         $usuario = Usuario::create([
             'nome_razao' => 'Proprietário',
@@ -806,6 +829,7 @@ class ExampleTest extends TestCase
 
     public function test_invalid_bank_document_is_rejected()
     {
+        $this->signInAsAdministrator();
         $this->post(route('tecnicos.store'), [
             'nome_razao' => 'Técnico inválido',
             'email' => 'tecnico-invalido@example.test',
@@ -824,5 +848,177 @@ class ExampleTest extends TestCase
         ])->assertSessionHasErrors('cpf_cnpj_titular');
 
         $this->assertDatabaseMissing('usuario', ['email' => 'tecnico-invalido@example.test']);
+    }
+
+    public function test_customer_can_manage_only_their_own_tools_and_edit_profile_with_addresses()
+    {
+        Storage::fake('public');
+        $cliente = $this->createUser('Usuário', 'cliente-portal@example.test', '12345678930');
+        $outroCliente = $this->createUser('Usuário', 'outro-portal@example.test', '12345678931');
+        Enderecos::create([
+            'userID' => $cliente->UserID,
+            'apelido' => 'Casa',
+            'rua' => 'Rua do Cliente',
+            'numero' => 10,
+            'bairro' => 'Centro',
+            'cep' => '01000000',
+            'cidade' => 'São Paulo',
+            'estado' => 'SP',
+            'pais' => 'Brasil',
+        ]);
+
+        $this->actingAs($cliente)
+            ->get(route('cliente.perfil.edit'))
+            ->assertOk()
+            ->assertSee('Meus endereços')
+            ->assertSee('Rua do Cliente')
+            ->assertSee(route('cliente.enderecos.index'));
+
+        $this->put(route('cliente.perfil.update'), [
+            'nome_razao' => 'Cliente atualizado',
+            'email' => $cliente->email,
+            'telefone' => $cliente->telefone,
+            'cpf_cnpj' => $cliente->cpf_cnpj,
+            'data_nascimento' => '1990-01-01',
+            'tipo' => 'Administrador',
+        ])->assertRedirect(route('cliente.perfil.edit'));
+        $this->assertDatabaseHas('usuario', [
+            'UserID' => $cliente->UserID,
+            'nome_razao' => 'Cliente atualizado',
+            'tipo' => 'Usuário',
+        ]);
+
+        $this->post(route('cliente.ferramentas.store'), [
+            'UserID' => $outroCliente->UserID,
+            'nome' => 'Furadeira',
+            'modelo' => 'F-100',
+            'descricao_tecnica' => 'Ferramenta de teste',
+            'estado_conservacao' => 'Bom',
+            'valor_diaria' => '25.50',
+            'status' => 'Alugado',
+        ])->assertRedirect(route('cliente.ferramentas.index'));
+
+        $ferramenta = Equipamentos::where('nome', 'Furadeira')->firstOrFail();
+        $this->assertSame($cliente->UserID, $ferramenta->UserID);
+        $this->assertSame('Disponível', $ferramenta->status);
+
+        $this->actingAs($outroCliente)
+            ->get(route('cliente.ferramentas.index'))
+            ->assertOk()
+            ->assertDontSee('Furadeira');
+        $this->get(route('cliente.ferramentas.edit', $ferramenta->EquipID))->assertNotFound();
+    }
+
+    public function test_customer_can_rent_available_tools_and_only_the_renter_is_recorded()
+    {
+        $cliente = $this->createUser('Usuário', 'locatario@example.test', '12345678932');
+        $proprietario = $this->createUser('Usuário', 'proprietario-ferramenta@example.test', '12345678933');
+        $ferramenta = Equipamentos::create([
+            'UserID' => $proprietario->UserID,
+            'nome' => 'Serra circular',
+            'modelo' => 'SC-1',
+            'descricao_tecnica' => 'Serra disponível',
+            'estado_conservacao' => 'Bom',
+            'valor_diaria' => 40,
+            'data_compra' => now(),
+            'valor_aluguel' => 40,
+            'status' => 'Disponível',
+        ]);
+        $ferramentaDoCliente = Equipamentos::create([
+            'UserID' => $cliente->UserID,
+            'nome' => 'Minha furadeira',
+            'modelo' => 'F-2',
+            'descricao_tecnica' => 'Não pode alugar a própria ferramenta',
+            'estado_conservacao' => 'Bom',
+            'valor_diaria' => 20,
+            'data_compra' => now(),
+            'valor_aluguel' => 20,
+            'status' => 'Disponível',
+        ]);
+
+        $this->actingAs($cliente)
+            ->get(route('cliente.locacoes.create'))
+            ->assertOk()
+            ->assertSee('Serra circular')
+            ->assertDontSee('Minha furadeira');
+
+        $this->post(route('cliente.locacoes.store'), [
+            'EquipID' => $ferramenta->EquipID,
+            'UserID' => $proprietario->UserID,
+            'data_retirada' => now()->addDay()->setTime(10, 0)->format('Y-m-d H:i:s'),
+            'data_devolucao' => now()->addDays(2)->setTime(10, 0)->format('Y-m-d H:i:s'),
+        ])->assertRedirect(route('cliente.dashboard'));
+
+        $locacao = LocacaoEquip::where('EquipID', $ferramenta->EquipID)->firstOrFail();
+        $this->assertSame($cliente->UserID, $locacao->UserID);
+        $this->assertSame('Alugado', $ferramenta->fresh()->status);
+
+        $this->post(route('cliente.locacoes.store'), [
+            'EquipID' => $ferramentaDoCliente->EquipID,
+            'data_retirada' => now()->addDay()->format('Y-m-d H:i:s'),
+            'data_devolucao' => now()->addDays(2)->format('Y-m-d H:i:s'),
+        ])->assertSessionHasErrors('EquipID');
+    }
+
+    public function test_customer_can_schedule_a_service_without_changing_their_owning_user_or_status()
+    {
+        $cliente = $this->createUser('Usuário', 'cliente-agendamento@example.test', '12345678934');
+        $outroCliente = $this->createUser('Usuário', 'outro-agendamento@example.test', '12345678935');
+        $tecnicoUsuario = $this->createUser('Técnico', 'tecnico-agendamento@example.test', '12345678936');
+        $tecnico = Tecnicos::create(['UserID' => $tecnicoUsuario->UserID]);
+        $servico = Servico::create([
+            'TecnicoID' => $tecnico->TecnicoID,
+            'titulo' => 'Manutenção de teste',
+            'categoria' => 'Manutenção',
+            'descricao' => 'Serviço para teste',
+            'preco_base' => 100,
+            'tipo_preco' => 'Hora',
+        ]);
+
+        $this->actingAs($cliente)
+            ->get(route('cliente.agendamentos.create'))
+            ->assertOk()
+            ->assertSee('Manutenção de teste');
+
+        $this->post(route('cliente.agendamentos.store'), [
+            'ServicoID' => $servico->ServicoID,
+            'UserID' => $outroCliente->UserID,
+            'TecnicoID' => 99999,
+            'status_servico' => 'Concluido',
+            'data_hora_inicio' => now()->addDay()->setTime(10, 0)->format('Y-m-d H:i:s'),
+            'data_hora_fim' => now()->addDay()->setTime(11, 0)->format('Y-m-d H:i:s'),
+        ])->assertRedirect(route('cliente.dashboard'));
+
+        $agendamento = Agendamento::firstOrFail();
+        $this->assertSame($cliente->UserID, $agendamento->UserID);
+        $this->assertSame($tecnico->TecnicoID, $agendamento->TecnicoID);
+        $this->assertSame('Pendente', $agendamento->status_servico);
+        $this->get(route('cliente.agendamentos.show', $agendamento->AgendamentoID))->assertOk();
+
+        $this->actingAs($outroCliente)
+            ->get(route('cliente.agendamentos.show', $agendamento->AgendamentoID))
+            ->assertNotFound();
+    }
+
+    private function signInAsAdministrator(): void
+    {
+        $this->actingAs($this->createUser(
+            'Administrador',
+            'admin-session@example.test',
+            '98765432100'
+        ));
+    }
+
+    private function createUser(string $role, string $email, string $cpf): Usuario
+    {
+        return Usuario::create([
+            'nome_razao' => 'Conta de teste',
+            'email' => $email,
+            'password' => bcrypt('senha123'),
+            'cpf_cnpj' => $cpf,
+            'data_nascimento' => '1990-01-01',
+            'telefone' => '11999999999',
+            'tipo' => $role,
+        ]);
     }
 }

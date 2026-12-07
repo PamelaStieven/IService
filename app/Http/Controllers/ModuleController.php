@@ -25,7 +25,7 @@ class ModuleController extends Controller
                     ['nome' => 'Serviços', 'descricao' => 'Catálogo de serviços oferecidos.', 'route' => 'servicos.index'],
                     ['nome' => 'Agendamentos', 'descricao' => 'Horários, clientes e técnicos.', 'route' => 'agendamentos.index'],
                     ['nome' => 'Itens de serviço', 'descricao' => 'Itens executados nos agendamentos.', 'route' => 'itens-servico.index'],
-                    ['nome' => 'Locações', 'descricao' => 'Locações de equipamentos.', 'route' => 'locacoes-equipamentos.index'],
+                    ['nome' => 'Alugar ferramentas', 'descricao' => 'Consulte e gerencie as solicitações de locação de ferramentas.', 'route' => 'locacoes-equipamentos.index'],
                 ],
             ],
             'financeiro' => [

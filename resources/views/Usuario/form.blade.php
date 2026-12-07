@@ -16,12 +16,13 @@
     </style>
 </head>
 <body class="text-gray-800 antialiased" x-data="formMasks()">
+    @php($isOwnProfile = $isOwnProfile ?? false)
 
     <header class="bg-white border-b border-gray-100 sticky top-0 z-10 shadow-sm">
         <div class="max-w-2xl mx-auto px-4 h-16 flex items-center justify-between">
-            <a href="{{ route('usuario.index') }}" class="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-cobalto transition">
+            <a href="{{ $isOwnProfile ? route($usuario->tipo === 'Técnico' ? 'tecnico.dashboard' : 'cliente.dashboard') : route('usuario.index') }}" class="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-cobalto transition">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                Voltar para lista
+                {{ $isOwnProfile ? 'Voltar à área do cliente' : 'Voltar para lista' }}
             </a>
             <span class="font-bold text-cobalto">IService</span>
         </div>
@@ -40,6 +41,12 @@
                 <p class="text-sm text-gray-500 mt-1">Preencha os dados abaixo com atenção.</p>
             </div>
 
+            @if(session('success'))
+                <div class="mb-6 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+                    {{ session('success') }}
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-2xl text-sm">
                     <p class="font-bold mb-1">Ops! Verifique os campos abaixo:</p>
@@ -51,7 +58,7 @@
                 </div>
             @endif
 
-            <form action="{{ $usuario->exists ? route('usuario.update', $usuario->UserID) : route('usuario.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
+            <form action="{{ $isOwnProfile ? route('cliente.perfil.update') : ($usuario->exists ? route('usuario.update', $usuario->UserID) : route('usuario.store')) }}" method="POST" enctype="multipart/form-data" class="space-y-5">
                 @csrf
                 @if($usuario->exists)
                     @method('PUT')
@@ -59,7 +66,11 @@
 
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">Tipo de Perfil</label>
-                    @if($usuario->exists && $usuario->tipo === 'Técnico')
+                    @if($isOwnProfile)
+                        <div class="rounded-2xl border border-diamante bg-diamante-suave px-4 py-3 text-sm text-cobalto">
+                            {{ $usuario->tipo === 'Técnico' ? 'Técnico e cliente' : 'Cliente' }}. O perfil não pode ser alterado por esta página.
+                        </div>
+                    @elseif($usuario->exists && $usuario->tipo === 'Técnico')
                         <div class="rounded-2xl border border-diamante bg-diamante-suave px-4 py-3 text-sm text-cobalto">
                             Perfil Técnico. Os dados profissionais são gerenciados na seção de técnicos.
                         </div>
@@ -155,6 +166,29 @@
                     </button>
                 </div>
             </form>
+
+            @if($isOwnProfile)
+                <section class="mt-8 border-t border-gray-100 pt-6">
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-gray-900">Meus endereços</h2>
+                            <p class="text-sm text-gray-500">Endereços vinculados à sua conta.</p>
+                        </div>
+                        <a href="{{ route('cliente.enderecos.index') }}" class="rounded-xl bg-cobalto px-4 py-2 text-sm font-semibold text-white">
+                            Gerenciar / cadastrar
+                        </a>
+                    </div>
+                    @forelse($enderecos as $endereco)
+                        <div class="mb-2 rounded-xl border border-gray-100 px-4 py-3">
+                            <div class="font-semibold">{{ $endereco->apelido }}</div>
+                            <div class="text-sm text-gray-600">{{ $endereco->rua }}, {{ $endereco->numero }} · {{ $endereco->bairro }}</div>
+                            <div class="text-sm text-gray-500">{{ $endereco->cidade }}, {{ $endereco->estado }} {{ $endereco->cep }}</div>
+                        </div>
+                    @empty
+                        <p class="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-500">Você ainda não cadastrou endereços.</p>
+                    @endforelse
+                </section>
+            @endif
         </div>
     </main>
 

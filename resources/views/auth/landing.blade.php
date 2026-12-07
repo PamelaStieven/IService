@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
+        [x-cloak] { display: none !important; }
         body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #FAFBFC; }
         .bg-cobalto { background-color: #0047AB; }
         .hover-bg-cobalto:hover { background-color: #003580; }
@@ -34,41 +35,40 @@
     </div>
 
     <!-- Header / Navbar Landing -->
-    <header class="bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+    <header class="bg-white/95 backdrop-blur-xl border-b border-slate-200/80 sticky top-0 z-50 shadow-[0_8px_24px_rgba(15,35,65,0.05)]">
+        <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-[4.5rem] sm:h-[4.75rem] flex items-center justify-between gap-4">
             <!-- Logo -->
-            <a href="{{ url('/') }}" class="flex items-center gap-2.5 group">
-                <div class="w-10 h-10 rounded-xl bg-cobalto flex items-center justify-center text-white font-extrabold text-xl shadow-md shadow-blue-900/20 group-hover:scale-105 transition duration-200">
+            <a href="{{ url('/') }}" class="flex items-center gap-2.5 group shrink-0">
+                <div class="w-10 h-10 rounded-[14px] bg-gradient-to-br from-sky-600 to-blue-900 flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-blue-900/20 group-hover:-translate-y-0.5 transition duration-200">
                     IS
                 </div>
                 <div class="flex flex-col">
-                    <span class="font-extrabold text-2xl tracking-tight text-slate-900 leading-none">IService</span>
-                    <span class="text-[10px] uppercase font-bold tracking-widest text-[#0047AB] mt-0.5">Soluções Técnicas</span>
+                    <span class="font-extrabold text-xl tracking-tight text-slate-900 leading-none">IService</span>
+                    <span class="text-[9px] uppercase font-bold tracking-[0.16em] text-[#0047AB] mt-1">Soluções Técnicas</span>
                 </div>
             </a>
 
             <!-- Menu Links (Desktop) -->
-            <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
-                <a href="#inicio" class="hover:text-cobalto transition">Início</a>
-                <a href="#servicos" class="hover:text-cobalto transition">Serviços</a>
-                <a href="#como-funciona" class="hover:text-cobalto transition">Como Funciona</a>
-                <a href="#profissionais" class="hover:text-cobalto transition">Para Profissionais</a>
-                <a href="#sobre" class="hover:text-cobalto transition">Sobre Nós</a>
+            <nav class="hidden lg:flex items-center gap-1.5 text-[13px] font-semibold text-slate-600">
+                <a href="#inicio" class="px-3.5 py-2.5 rounded-xl hover:bg-slate-50 hover:text-cobalto transition">Início</a>
+                <a href="#servicos" class="px-3.5 py-2.5 rounded-xl hover:bg-slate-50 hover:text-cobalto transition">Serviços</a>
+                <a href="#como-funciona" class="px-3.5 py-2.5 rounded-xl hover:bg-slate-50 hover:text-cobalto transition">Como funciona</a>
+                <a href="#sobre" class="px-3.5 py-2.5 rounded-xl hover:bg-slate-50 hover:text-cobalto transition">Sobre</a>
             </nav>
 
             <!-- Ações Direita -->
-            <div class="hidden sm:flex items-center gap-3">
-                <a href="{{ route('register.usuario') }}" class="px-4 py-2 text-sm font-semibold text-slate-700 hover:text-cobalto transition">
+            <div class="hidden lg:flex items-center gap-2 shrink-0">
+                <a href="{{ route('register.usuario') }}" class="px-4 py-2.5 rounded-xl text-[13px] font-bold text-slate-600 hover:bg-slate-50 hover:text-cobalto transition">
                     Cadastrar
                 </a>
-                <a href="#login-box" class="bg-cobalto hover-bg-cobalto text-white font-bold text-sm px-5 py-2.5 rounded-full shadow-sm shadow-blue-800/20 transition-all flex items-center gap-2">
+                <a href="#login-box" class="bg-cobalto hover-bg-cobalto text-white font-bold text-[13px] px-5 py-2.5 rounded-xl shadow-sm shadow-blue-800/20 transition-all flex items-center gap-2">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
                     Acessar Conta
                 </a>
             </div>
 
             <!-- Hamburger Button (Mobile) -->
-            <button @click="mobileMenu = !mobileMenu" class="md:hidden p-2 text-slate-600 hover:text-slate-900 focus:outline-none">
+            <button @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu" :aria-label="mobileMenu ? 'Fechar menu' : 'Abrir menu'" class="lg:hidden p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-cobalto focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path x-show="!mobileMenu" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                     <path x-show="mobileMenu" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -77,17 +77,21 @@
         </div>
 
         <!-- Mobile Menu Dropdown -->
-        <div x-show="mobileMenu" x-transition class="md:hidden bg-white border-b border-slate-100 px-4 pt-2 pb-6 space-y-3">
-            <a href="#inicio" @click="mobileMenu = false" class="block py-2 text-slate-700 font-medium">Início</a>
-            <a href="#servicos" @click="mobileMenu = false" class="block py-2 text-slate-700 font-medium">Serviços</a>
-            <a href="#como-funciona" @click="mobileMenu = false" class="block py-2 text-slate-700 font-medium">Como Funciona</a>
-            <a href="#profissionais" @click="mobileMenu = false" class="block py-2 text-slate-700 font-medium">Para Profissionais</a>
-            <a href="#sobre" @click="mobileMenu = false" class="block py-2 text-slate-700 font-medium">Sobre Nós</a>
-            <div class="pt-3 border-t border-slate-100 flex flex-col gap-2">
-                <a href="{{ route('register.usuario') }}" class="w-full text-center py-2.5 text-sm font-bold text-cobalto bg-diamante-suave rounded-xl">
+        <div x-cloak x-show="mobileMenu" x-transition class="lg:hidden bg-white border-t border-slate-100 shadow-lg shadow-slate-900/5 px-4 sm:px-6 pt-3 pb-5">
+            <nav class="max-w-[1360px] mx-auto space-y-1">
+                <a href="#inicio" @click="mobileMenu = false" class="block px-3 py-2.5 rounded-xl text-sm text-slate-700 font-semibold hover:bg-slate-50">Início</a>
+                <a href="#servicos" @click="mobileMenu = false" class="block px-3 py-2.5 rounded-xl text-sm text-slate-700 font-semibold hover:bg-slate-50">Serviços</a>
+                <a href="#como-funciona" @click="mobileMenu = false" class="block px-3 py-2.5 rounded-xl text-sm text-slate-700 font-semibold hover:bg-slate-50">Como funciona</a>
+                <a href="#sobre" @click="mobileMenu = false" class="block px-3 py-2.5 rounded-xl text-sm text-slate-700 font-semibold hover:bg-slate-50">Sobre</a>
+            </nav>
+            <div class="max-w-[1360px] mx-auto pt-4 mt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <a href="#login-box" @click="mobileMenu = false" class="w-full text-center py-2.5 text-sm font-bold text-white bg-cobalto hover-bg-cobalto rounded-xl transition">
+                    Entrar na conta
+                </a>
+                <a href="{{ route('register.usuario') }}" class="w-full text-center py-2.5 text-sm font-bold text-cobalto bg-diamante-suave hover:bg-sky-100 rounded-xl transition">
                     Cadastrar como Usuário
                 </a>
-                <a href="{{ route('register.tecnico') }}" class="w-full text-center py-2.5 text-sm font-bold text-slate-700 bg-slate-100 rounded-xl">
+                <a href="{{ route('register.tecnico') }}" class="w-full text-center py-2.5 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
                     Cadastrar como Técnico
                 </a>
             </div>
@@ -159,20 +163,6 @@
                         </div>
                     </div>
 
-                    <!-- Botões de Ação para novos cadastros -->
-                    <div class="pt-4 flex flex-col sm:flex-row gap-3">
-                        <a href="{{ route('register.usuario') }}" 
-                           class="flex-1 bg-cobalto hover-bg-cobalto text-white text-center font-bold py-3.5 px-6 rounded-2xl shadow-lg shadow-blue-800/20 transition duration-200 text-sm flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                            Cadastrar como Usuário
-                        </a>
-
-                        <a href="{{ route('register.tecnico') }}" 
-                           class="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-200 text-center font-bold py-3.5 px-6 rounded-2xl shadow-sm hover:border-[#0047AB] hover:text-cobalto transition duration-200 text-sm flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5 text-cobalto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                            Quero Ser Técnico Parceiro
-                        </a>
-                    </div>
                 </div>
 
                 <!-- Coluna Direita: Box de Login -->
@@ -294,7 +284,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto mb-16">
                 <span class="text-xs font-extrabold uppercase tracking-widest text-[#0047AB] bg-diamante-suave px-3.5 py-1.5 rounded-full">
-                    Nossos Serviços
+                    Módulos da plataforma
                 </span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">
                     Tudo o que você precisa em uma única plataforma

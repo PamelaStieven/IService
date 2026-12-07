@@ -7,6 +7,7 @@ use App\Models\Tecnicos;
 use App\Rules\CpfCnpjValido;
 use App\Services\SalvarHabilidadesTecnico;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -287,6 +288,10 @@ class TecnicosController extends Controller
     public function certificado($id)
     {
         $tecnico = Tecnicos::findOrFail($id);
+        abort_unless(
+            Auth::user()->tipo === 'Administrador' || $tecnico->UserID === Auth::id(),
+            403
+        );
 
         if (!$tecnico->documento || !Storage::disk('public')->exists($tecnico->documento)) {
             return back()->with('error', 'Certificado não encontrado.');
