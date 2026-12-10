@@ -2,36 +2,39 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CategoriaServico;
 use App\Models\Servico;
 use App\Models\Tecnicos;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ServicoController extends Controller
 {
     public function index(Request $request)
     {
         $valor = $request->input('valor');
-        $tipo  = $request->input('tipo', 'titulo');
+        $tipo = $request->input('tipo', 'titulo');
 
-        if (!in_array($tipo, ['titulo', 'categoria', 'tecnico'], true)) {
+        if (! in_array($tipo, ['titulo', 'categoria', 'tecnico'], true)) {
             $tipo = 'titulo';
         }
 
         $dados = Servico::with('tecnico.usuario')
-            ->when(!empty($valor), function ($query) use ($tipo, $valor) {
+            ->when(! empty($valor), function ($query) use ($tipo, $valor) {
                 if ($tipo === 'tecnico') {
                     $query->whereHas('tecnico.usuario', function ($q) use ($valor) {
-                        $q->where('nome_razao', 'like', '%' . $valor . '%');
+                        $q->where('nome_razao', 'like', '%'.$valor.'%');
                     });
                 } else {
-                    $query->where($tipo, 'like', '%' . $valor . '%');
+                    $query->where($tipo, 'like', '%'.$valor.'%');
                 }
             })->get();
 
         return view('Servico.list', [
             'dados' => $dados,
-            'tipo'  => $tipo,
-            'valor' => $valor
+            'tipo' => $tipo,
+            'valor' => $valor,
         ]);
     }
 
@@ -42,29 +45,45 @@ class ServicoController extends Controller
 
     public function create()
     {
-        $dado = new Servico();
+        $dado = new Servico;
         $tecnicos = Tecnicos::with('usuario')->get();
-        return view('Servico.form', compact('dado', 'tecnicos'));
+        $categorias = CategoriaServico::cases();
+
+        return view('Servico.form', compact('dado', 'tecnicos', 'categorias'));
     }
 
-    private function validateForm(Request $request)
+    private function validateForm(Request $request, ?Tecnicos $tecnico = null): array
     {
-        return $request->validate([
-            'TecnicoID'  => 'required|exists:tecnicos,TecnicoID',
-            'titulo'     => 'required|string|max:100',
-            'categoria'  => 'required|string|max:55',
-            'descricao'  => 'nullable|string',
+        $rules = [
+            'titulo' => 'required|string|max:100',
+            'categoria' => ['required', 'string', Rule::in(CategoriaServico::values())],
+            'descricao' => 'nullable|string',
             'preco_base' => 'required|numeric|min:0',
             'tipo_preco' => 'required|in:Hora,Por Serviço',
-        ], [
-            'TecnicoID.required'  => 'Selecione um técnico.',
-            'TecnicoID.exists'    => 'Técnico selecionado é inválido.',
-            'titulo.required'     => 'O título do serviço é obrigatório.',
-            'categoria.required'  => 'A categoria é obrigatória.',
+        ];
+
+        if (! $tecnico) {
+            $rules['TecnicoID'] = 'required|exists:tecnicos,TecnicoID';
+        }
+
+        $dados = $request->validate($rules, [
+            'TecnicoID.required' => 'Selecione um técnico.',
+            'TecnicoID.exists' => 'Técnico selecionado é inválido.',
+            'titulo.required' => 'O título do serviço é obrigatório.',
+            'categoria.required' => 'A categoria é obrigatória.',
+            'categoria.in' => 'Selecione uma categoria válida.',
             'preco_base.required' => 'Informe o preço base.',
-            'preco_base.numeric'  => 'Informe um preço válido.',
+            'preco_base.numeric' => 'Informe um preço válido.',
             'tipo_preco.required' => 'Selecione o tipo de preço.',
         ]);
+
+        if ($tecnico) {
+            $dados['TecnicoID'] = $tecnico->TecnicoID;
+        }
+
+        $dados['descricao'] = $dados['descricao'] ?? '';
+
+        return $dados;
     }
 
     public function store(Request $request)
@@ -78,7 +97,9 @@ class ServicoController extends Controller
     {
         $dado = Servico::findOrFail($id);
         $tecnicos = Tecnicos::with('usuario')->get();
-        return view('Servico.form', compact('dado', 'tecnicos'));
+        $categorias = CategoriaServico::cases();
+
+        return view('Servico.form', compact('dado', 'tecnicos', 'categorias'));
     }
 
     public function update(Request $request, $id)
@@ -94,5 +115,40 @@ class ServicoController extends Controller
         Servico::destroy($id);
 
         return redirect()->route('servicos.index')->with('success', 'Serviço removido com sucesso!');
+    }
+
+    public function meusServicos()
+    {
+        $tecnico = $this->tecnicoAutenticado();
+        $dados = Servico::where('TecnicoID', $tecnico->TecnicoID)
+            ->orderByDesc('ServicoID')
+            ->get();
+
+        return view('Servico.tecnico-list', compact('dados'));
+    }
+
+    public function novoServico()
+    {
+        $dado = new Servico;
+        $categorias = CategoriaServico::cases();
+        $tecnicoCadastro = true;
+
+        return view('Servico.form', compact('dado', 'categorias', 'tecnicoCadastro'));
+    }
+
+    public function salvarServico(Request $request)
+    {
+        Servico::create($this->validateForm($request, $this->tecnicoAutenticado()));
+
+        return redirect()->route('tecnico.servicos.index')
+            ->with('success', 'Serviço cadastrado com sucesso!');
+    }
+
+    private function tecnicoAutenticado(): Tecnicos
+    {
+        $tecnico = Tecnicos::where('UserID', Auth::id())->first();
+        abort_unless($tecnico, 403);
+
+        return $tecnico;
     }
 }

@@ -11,6 +11,7 @@ use App\Models\LocacaoEquip;
 use App\Models\Habilidade;
 use App\Models\DadosBancarios;
 use App\Models\Enderecos;
+use App\Models\Equipamentos;
 use App\Services\CalculadoraFinanceiraServico;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,31 +26,14 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        // Agendamentos solicitados pelo cliente logado
-        $agendamentos = Agendamento::where('UserID', $user ? $user->UserID : 0)
-            ->with(['tecnico.usuario', 'servico'])
-            ->orderBy('data_hora_inicio', 'desc')
-            ->get();
+        if ($user->tipo === 'Técnico') {
+            return redirect()->route('tecnico.dashboard');
+        }
 
-        // Locações de equipamentos do cliente
-        $locacoes = LocacaoEquip::where('UserID', $user ? $user->UserID : 0)
-            ->with('pagamento')
-            ->orderBy('data_retirada', 'desc')
-            ->get();
+        $cliente = $this->dadosAreaCliente($user);
 
-        $enderecos = Enderecos::where('userID', $user ? $user->UserID : 0)
-            ->orderBy('apelido')
-            ->get();
-
-        // Métricas rápidas
-        $metricas = [
-            'total_agendamentos' => $agendamentos->count(),
-            'concluidos'         => $agendamentos->where('status_servico', 'Concluido')->count(),
-            'pendentes'          => $agendamentos->whereIn('status_servico', ['Pendente', 'Aceito'])->count(),
-            'total_locacoes'     => $locacoes->count(),
-        ];
-
-        return view('dashboard.cliente', compact('user', 'agendamentos', 'locacoes', 'enderecos', 'metricas'));
+        return view('dashboard.cliente', compact('user', 'cliente'))
+            ->with('painelClienteRoute', 'cliente.dashboard');
     }
 
     /**
@@ -65,11 +49,6 @@ class DashboardController extends Controller
             $tecnico = Tecnicos::where('UserID', $user->UserID)
                 ->with(['usuario', 'dadosBancarios', 'habilidades'])
                 ->first();
-        }
-
-        // Se for admin testando, pega o primeiro técnico se o usuário logado não for técnico
-        if (!$tecnico && $user && $user->tipo === 'Administrador') {
-            $tecnico = Tecnicos::with(['usuario', 'dadosBancarios', 'habilidades'])->first();
         }
 
         $agendamentos = collect();
@@ -93,7 +72,53 @@ class DashboardController extends Controller
             'tem_certificado' => $tecnico && !empty($tecnico->documento),
         ];
 
-        return view('dashboard.tecnico', compact('user', 'tecnico', 'agendamentos', 'servicos', 'metricas'));
+        $cliente = $this->dadosAreaCliente($user);
+        $painelClienteRoute = 'tecnico.dashboard';
+
+        return view('dashboard.tecnico', compact(
+            'user',
+            'tecnico',
+            'agendamentos',
+            'servicos',
+            'metricas',
+            'cliente',
+            'painelClienteRoute'
+        ));
+    }
+
+    private function dadosAreaCliente(Usuario $user): array
+    {
+        $agendamentos = Agendamento::where('UserID', $user->UserID)
+            ->with(['tecnico.usuario', 'servico'])
+            ->orderByDesc('data_hora_inicio')
+            ->get();
+
+        $locacoes = LocacaoEquip::where('UserID', $user->UserID)
+            ->with(['pagamento', 'equipamento'])
+            ->orderByDesc('data_retirada')
+            ->get();
+
+        $enderecos = Enderecos::where('userID', $user->UserID)
+            ->orderBy('apelido')
+            ->get();
+
+        $ferramentas = Equipamentos::where('UserID', $user->UserID)
+            ->orderByDesc('EquipID')
+            ->get();
+
+        return [
+            'agendamentos' => $agendamentos,
+            'locacoes' => $locacoes,
+            'enderecos' => $enderecos,
+            'ferramentas' => $ferramentas,
+            'metricas' => [
+                'total_agendamentos' => $agendamentos->count(),
+                'concluidos' => $agendamentos->where('status_servico', 'Concluido')->count(),
+                'pendentes' => $agendamentos->whereIn('status_servico', ['Pendente', 'Aceito'])->count(),
+                'total_locacoes' => $locacoes->count(),
+                'total_ferramentas' => $ferramentas->count(),
+            ],
+        ];
     }
 
     /**

@@ -3,6 +3,8 @@
 @section('titulo', 'Detalhes do Agendamento')
 
 @section('conteudo')
+@php($cliente = $cliente ?? false)
+@php($painelClienteRoute = $painelClienteRoute ?? 'cliente.dashboard')
 <div class="container my-4" style="max-width: 760px;">
     <div class="card border-0 shadow-sm rounded-4">
         <div class="card-body p-4 p-md-5">
@@ -48,8 +50,10 @@
             </dl>
 
             <div class="d-flex flex-wrap justify-content-end gap-2">
-                <a href="{{ route('agendamentos.index') }}" class="btn btn-light rounded-pill px-4">Voltar</a>
-                <a href="{{ route('agendamentos.edit', $agendamento->AgendamentoID) }}" class="btn btn-primary rounded-pill px-4">Editar</a>
+                <a href="{{ $cliente ? route($painelClienteRoute) : route('agendamentos.index') }}" class="btn btn-light rounded-pill px-4">Voltar</a>
+                @unless($cliente)
+                    <a href="{{ route('agendamentos.edit', $agendamento->AgendamentoID) }}" class="btn btn-primary rounded-pill px-4">Editar</a>
+                @endunless
             </div>
         </div>
     </div>

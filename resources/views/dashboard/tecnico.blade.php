@@ -4,6 +4,10 @@
 
 @section('conteudo')
 <div class="container my-4">
+    @if(session('success'))
+        <div class="alert alert-success rounded-4">{{ session('success') }}</div>
+    @endif
+
     <!-- Banner de Boas-vindas do Técnico -->
     <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 mb-4 text-white" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
         <div class="row align-items-center">
@@ -19,21 +23,27 @@
                     @endif
                 </div>
 
-                <h2 class="fw-bold mb-2">
-                    Olá, {{ $tecnico->usuario->nome_razao ?? $user->nome_razao ?? 'Técnico' }}!
+                <h2 class="fw-bold text-white mb-2">
+                    Olá, {{ $user->nome_razao ?? 'Felipe Samuel Zonta' }}!
                 </h2>
                 <p class="mb-0 text-slate-300" style="max-width: 600px;">
-                    Gerencie seus atendimentos técnicos, cadastre suas especialidades profissionais e acompanhe seus dados bancários para recebimento de repasses.
+                    Acompanhe seus atendimentos técnicos e acesse também seus serviços e recursos como cliente neste painel integrado.
                 </p>
             </div>
 
             <div class="col-lg-4 text-lg-end mt-4 mt-lg-0">
                 <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
-                    <a href="{{ route('servicos.create') }}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
-                        + Novo Serviço
+                    <a href="#area-cliente" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                        Área de Cliente
                     </a>
-                    <a href="{{ route('habilidades.create') }}" class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold">
-                        + Nova Habilidade
+                    <a href="{{ route('cliente.perfil.edit') }}" class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold">
+                        Usuário
+                    </a>
+                    <a href="{{ route('tecnico.servicos.index') }}" class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold">
+                        Meus serviços
+                    </a>
+                    <a href="{{ route('tecnico.servicos.create') }}" class="btn btn-light text-primary rounded-pill px-4 py-2 fw-bold">
+                        Cadastrar Serviço
                     </a>
                 </div>
             </div>
@@ -69,16 +79,14 @@
                             Visualizar Certificado Atual
                         </a>
                     @elseif($tecnico)
-                        <a href="{{ route('tecnicos.edit', $tecnico->TecnicoID) }}" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold">
-                            Anexar Certificado Agora
-                        </a>
+                        <span class="small text-muted">Solicite o cadastro do certificado à equipe de suporte.</span>
                     @endif
                 </div>
             </div>
         </div>
 
         <!-- Card Dados Bancários -->
-        <div class="col-md-6">
+        <div class="col-md-6" id="dados-bancarios">
             <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
                 <div class="d-flex items-start justify-content-between mb-3">
                     <div class="d-flex align-items-center gap-3">
@@ -100,13 +108,9 @@
                 </p>
                 <div>
                     @if($metricas['tem_banco'])
-                        <a href="{{ route('dados-bancarios.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                            Ver Meus Dados Bancários
-                        </a>
+                        <span class="small text-muted">Dados bancários cadastrados para repasse.</span>
                     @else
-                        <a href="{{ route('dados-bancarios.create') }}" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold">
-                            Cadastrar Dados Bancários
-                        </a>
+                        <span class="small text-muted">Solicite o cadastro dos dados bancários à equipe de suporte.</span>
                     @endif
                 </div>
             </div>
@@ -114,7 +118,7 @@
     </div>
 
     <!-- Cards de Métricas de Atendimento -->
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-4" id="metricas-atendimentos">
         <div class="col-sm-6 col-lg-3">
             <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
                 <span class="text-muted small fw-semibold text-uppercase">Trabalhos Atribuídos</span>
@@ -149,7 +153,7 @@
     </div>
 
     <!-- Tabela de Agendamentos / Trabalhos Atribuídos -->
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white mb-4" id="atendimentos-tecnico">
         <div class="card-header bg-white border-0 py-3 px-4 d-flex align-items-center justify-between">
             <div>
                 <h5 class="fw-bold text-dark mb-0">Trabalhos e Agendamentos Atribuídos</h5>
@@ -195,7 +199,7 @@
                                 </span>
                             </td>
                             <td class="text-end pe-4">
-                                <a href="{{ route('agendamentos.show', $agenda->AgendamentoID) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                <a href="{{ route('tecnico.atendimentos.show', $agenda->AgendamentoID) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                                     Ver Detalhes
                                 </a>
                             </td>
@@ -211,5 +215,7 @@
             </table>
         </div>
     </div>
+
+    @include('dashboard.partials.area-cliente')
 </div>
 @endsection

@@ -1,4 +1,5 @@
 @extends('main')
+@php($cliente = $cliente ?? false)
 @section('titulo', isset($dado->EquipID) ? 'Editar Equipamento' : 'Novo Equipamento')
 
 @section('conteudo')
@@ -24,7 +25,7 @@
                 </div>
             @endif
 
-            <form action="{{ isset($dado->EquipID) ? route('equipamentos.update', $dado->EquipID) : route('equipamentos.store') }}" method="POST" enctype="multipart/form-data">
+            <form action="{{ $cliente ? (isset($dado->EquipID) ? route('cliente.ferramentas.update', $dado->EquipID) : route('cliente.ferramentas.store')) : (isset($dado->EquipID) ? route('equipamentos.update', $dado->EquipID) : route('equipamentos.store')) }}" method="POST" enctype="multipart/form-data">
 
                 @csrf
 
@@ -34,20 +35,25 @@
 
                 <div class="row g-3">
 
-                    <div class="col-md-6">
-                        <label for="UserID" class="form-label">Usuário *</label>
-
-                        <select name="UserID" id="UserID" class="form-select" required>
-                            <option value="">Selecione um usuário</option>
-
-                            @foreach($usuarios as $usuario)
-                                <option value="{{ $usuario->UserID }}"
-                                    {{ old('UserID', $dado->UserID ?? '') == $usuario->UserID ? 'selected' : '' }}>
-                                    {{ $usuario->nome_razao }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
+                    @unless($cliente)
+                        <div class="col-md-6">
+                            <label for="UserID" class="form-label">Usuário *</label>
+                            <select name="UserID" id="UserID" class="form-select" required>
+                                <option value="">Selecione um usuário</option>
+                                @foreach($usuarios as $usuario)
+                                    <option value="{{ $usuario->UserID }}"
+                                        {{ old('UserID', $dado->UserID ?? '') == $usuario->UserID ? 'selected' : '' }}>
+                                        {{ $usuario->nome_razao }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @else
+                        <div class="col-md-6">
+                            <label class="form-label">Responsável</label>
+                            <div class="form-control bg-light">{{ Auth::user()->nome_razao }}</div>
+                        </div>
+                    @endunless
 
                     <div class="col-md-6">
                         <label for="nome" class="form-label">Nome *</label>
@@ -93,21 +99,16 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="status" class="form-label">Status *</label>
-
-                        <select name="status" id="status" class="form-select" required>
-                            <option value="">Selecione</option>
-
-                            <option value="Disponível"
-                                {{ old('status', $dado->status ?? '') == 'Disponível' ? 'selected' : '' }}>
-                                Disponível
-                            </option>
-
-                            <option value="Alugado"
-                                {{ old('status', $dado->status ?? '') == 'Alugado' ? 'selected' : '' }}>
-                                Alugado
-                            </option>
-                        </select>
+                        <label for="status" class="form-label">Status</label>
+                        @if($cliente)
+                            <div id="status" class="form-control bg-light">{{ $dado->status ?: 'Disponível' }}</div>
+                        @else
+                            <select name="status" id="status" class="form-select" required>
+                                <option value="">Selecione</option>
+                                <option value="Disponível" {{ old('status', $dado->status ?? '') == 'Disponível' ? 'selected' : '' }}>Disponível</option>
+                                <option value="Alugado" {{ old('status', $dado->status ?? '') == 'Alugado' ? 'selected' : '' }}>Alugado</option>
+                            </select>
+                        @endif
                     </div>
 
                     <div class="col-md-12">
@@ -141,7 +142,7 @@
                         Salvar
                     </button>
 
-                    <a href="{{ route('equipamentos.index') }}" class="btn btn-secondary">
+                    <a href="{{ $cliente ? route('cliente.ferramentas.index') : route('equipamentos.index') }}" class="btn btn-secondary">
                         Cancelar
                     </a>
                 </div>
