@@ -19,7 +19,6 @@ class ItemServico extends Model
         'descricao_item',
         'data_item',
     ];
-
     protected $casts = [
         'data_item' => 'date',
     ];
